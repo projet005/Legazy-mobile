@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Text, View, StyleSheet, KeyboardAvoidingView, Platform } from "react-native";
+import { Alert, Text, View, StyleSheet, KeyboardAvoidingView, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useTheme } from "@/src/theme";
@@ -31,6 +31,19 @@ export default function ConnexionScreen() {
     }
   }
 
+  async function signInWithGoogle() {
+    setError(null);
+    if (isDemoMode || !supabase) {
+      Alert.alert(
+        "Mode démo",
+        "La connexion Google s'active avec la synchronisation Supabase. En attendant, connecte-toi avec ton courriel — le compte reste local à cet appareil.",
+      );
+      return;
+    }
+    const { error: e } = await supabase.auth.signInWithOAuth({ provider: "google" });
+    if (e) setError(e.message);
+  }
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bgBase }}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
@@ -42,7 +55,7 @@ export default function ConnexionScreen() {
             <Field label="Mot de passe" value={password} onChangeText={setPassword} placeholder="••••••••" secureTextEntry />
             {error ? <Text style={{ color: c.dangerSoft, fontSize: 13 }}>{error}</Text> : null}
             <Button title="Se connecter" onPress={signIn} size="lg" />
-            <Button title="Continuer avec Google" variant="secondary" onPress={signIn} />
+            <Button title="Continuer avec Google" variant="secondary" onPress={signInWithGoogle} />
             <Text style={{ color: c.textMuted, fontSize: 12, textAlign: "center" }}>
               {isDemoMode ? "Mode démo : le compte est local à cet appareil." : ""}
             </Text>

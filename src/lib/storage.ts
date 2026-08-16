@@ -91,6 +91,9 @@ export const db = {
   async clearUser(): Promise<void> {
     await AsyncStorage.removeItem(K.user);
   },
+  async clearAll(): Promise<void> {
+    await AsyncStorage.multiRemove(Object.values(K));
+  },
 
   async getTasks(): Promise<Task[]> {
     return read<Task[]>(K.tasks, []);
@@ -127,22 +130,27 @@ export const db = {
     await write(K.spark, s);
   },
 
-  async getSettings(): Promise<{ theme: "dark" | "light"; gentleBreak: boolean; reminders: boolean }> {
+  async getSettings(): Promise<{ theme: "dark" | "light"; gentleBreak: boolean; reminders: boolean; parentalConsent?: boolean }> {
     return read(K.settings, { theme: "dark", gentleBreak: true, reminders: true });
   },
-  async saveSettings(s: { theme: "dark" | "light"; gentleBreak: boolean; reminders: boolean }): Promise<void> {
+  async saveSettings(s: { theme: "dark" | "light"; gentleBreak: boolean; reminders: boolean; parentalConsent?: boolean }): Promise<void> {
     await write(K.settings, s);
   },
 };
 
-/** Ressources d'aide jeunesse (toujours visibles, jamais payantes). */
+/** Ressources d'aide jeunesse (toujours visibles, jamais payantes). Numéros vérifiés (recherche légale, août 2026). */
 export const helpResources = [
-  { region: "Canada / Québec", name: "Jeunesse, J'écoute", phone: "1 866 277-3553", note: "24/7, anonyme, texto et clavardage" },
-  { region: "Canada / Québec", name: "988 — Suicide.ca", phone: "988", note: "Ligne de crise, 24/7" },
+  { region: "Canada / Québec", name: "Jeunesse, J'écoute", phone: "1 800 668-6868", note: "24/7, anonyme — texto 686868" },
+  { region: "Canada / Québec", name: "988 — ligne de crise", phone: "988", note: "24/7, Canada" },
+  { region: "Québec", name: "Tel-jeunes", phone: "1 800 263-2266", note: "Aide aux 12-17 ans" },
   { region: "France", name: "3114", phone: "3114", note: "Prévention du suicide, 24/7" },
-  { region: "France", name: "Fil Santé Jeunes", phone: "0 800 235 236", note: "11h–23h, anonyme" },
+  { region: "France", name: "Fil Santé Jeunes", phone: "0 800 235 236", note: "9h–23h, anonyme" },
   { region: "France", name: "119 — Allô Enfance en Danger", phone: "119", note: "24/7, confidentiel" },
+  { region: "France", name: "3018", phone: "3018", note: "Cyberharcèlement" },
   { region: "Belgique", name: "Télé-Accueil", phone: "107", note: "24/7" },
+  { region: "Belgique", name: "Écoute-Enfants", phone: "103", note: "Pour les jeunes" },
   { region: "Suisse", name: "La Main Tendue", phone: "143", note: "24/7" },
+  { region: "Suisse", name: "Pro Juventute (147)", phone: "147", note: "Aide aux jeunes" },
   { region: "International", name: "Urgences", phone: "911 / 112", note: "En cas de danger immédiat" },
+  { region: "International", name: "findahelpline.com", phone: "en ligne", note: "Lignes d'écoute par pays" },
 ];

@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { ScrollView, Text, View, StyleSheet, Switch } from "react-native";
+import { Alert, ScrollView, Share, Text, View, StyleSheet, Switch } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useTheme } from "@/src/theme";
 import { Card, Button, SparkAvatar } from "@/src/components/ui";
-import { db, helpResources, type SparkState } from "@/src/lib/storage";
+import { db, helpResources, uid, type SparkState } from "@/src/lib/storage";
+import { buildIcs } from "@/src/lib/ics";
 import { fonts } from "@/src/theme/tokens";
 
 /** Profil : compte, Spark, réglages (portail parental, thème, rappels), ressources. */
@@ -19,7 +20,7 @@ export default function ProfileScreen() {
     const [u, s, st] = await Promise.all([db.getUser(), db.getSpark(), db.getSettings()]);
     setUser(u);
     setSpark(s);
-    setSettings({ ...st, parentalShare: false });
+    setSettings({ gentleBreak: st.gentleBreak, reminders: st.reminders, parentalShare: st.parentalConsent === true });
   }, []);
   useEffect(() => {
     void reload();
@@ -28,10 +29,50 @@ export default function ProfileScreen() {
   async function updateSettings(patch: Partial<typeof settings>) {
     const next = { ...settings, ...patch };
     setSettings(next);
-    await db.saveSettings({ theme: mode, gentleBreak: next.gentleBreak, reminders: next.reminders });
+    await db.saveSettings({ theme: mode, gentleBreak: next.gentleBreak, reminders: next.reminders, parentalConsent: next.parentalShare });
   }
 
   const minor = user ? new Date().getFullYear() - new Date(user.birthDate).getFullYear() < 18 : false;
+
+  async function exportIcs() {
+    const tasks = await db.getTasks();
+    if (tasks.length === 0) {
+      Alert.alert("Rien à exporter", "Ajoute des tâches avant d'exporter ton agenda.");
+      return;
+    }
+    const events = tasks.map((t, i) => ({
+      uid: `${t.id || uid()}-${i}`,
+      summary: t.title,
+      start: new Date(),
+      end: new Date(Date.now() + 25 * 60 * 1000),
+    }));
+    const ics = buildIcs(events);
+    try {
+      await Share.share({ message: ics, title: "Mon agenda Legazy (.ics)" });
+    } catch {
+      // partage annulé : pas une erreur
+    }
+  }
+
+  function deleteAccount() {
+    Alert.alert(
+      "Supprimer ton compte ?",
+      "Toutes tes données locales (tâches, humeur, journal, Spark) seront supprimées pour de bon. Tu confirmes ?",
+      [
+        { text: "Garder", style: "cancel" },
+        {
+          text: "Supprimer",
+          style: "destructive",
+          onPress: async () => {
+            await db.clearAll();
+            setUser(null);
+            setSpark({ level: 12, aura: "calme" });
+            Alert.alert("C'est fait", "Ton compte et tes données ont été supprimés. Bonne chance pour la suite 💛");
+          },
+        },
+      ],
+    );
+  }
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bgBase }} edges={["top"]}>
@@ -90,6 +131,7 @@ export default function ProfileScreen() {
               />
               <Text style={{ color: c.textMuted, fontSize: 11 }}>
                 Résumé uniquement (régularité, tâches faites) — jamais le détail de ton journal. Désactivable à tout moment.
+                {settings.parentalShare ? " L'invitation par courriel s'activera avec la synchronisation (Supabase)." : ""}
               </Text>
             </View>
           ) : null}
@@ -100,8 +142,8 @@ export default function ProfileScreen() {
           <Text style={{ color: c.textPrimary, fontSize: 17, fontWeight: "700", fontFamily: fonts.display }}>Tes données</Text>
           <Text style={{ color: c.textSecondary, fontSize: 13 }}>Aucune donnée vendue. Export et suppression en quelques clics.</Text>
           <View style={{ flexDirection: "row", gap: 10 }}>
-            <Button title="Exporter (.ics)" variant="secondary" onPress={() => {}} style={{ flex: 1 }} />
-            <Button title="Supprimer le compte" variant="secondary" onPress={() => {}} style={{ flex: 1 }} />
+            <Button title="Exporter (.ics)" variant="secondary" onPress={exportIcs} style={{ flex: 1 }} />
+            <Button title="Supprimer le compte" variant="secondary" onPress={deleteAccount} style={{ flex: 1 }} />
           </View>
         </Card>
 
