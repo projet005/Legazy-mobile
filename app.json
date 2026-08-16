@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "Legazy",
+    "slug": "legazy",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "legazy",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0E0E13"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.legazy.mobile",
+      "infoPlist": {
+        "NSUserNotificationUsageDescription": "Legazy t'envoie des rappels bienveillants (tâches, pauses)."
+      }
+    },
+    "android": {
+      "package": "app.legazy.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#0E0E13",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": ["expo-router"]
+  }
+}
